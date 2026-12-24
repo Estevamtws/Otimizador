@@ -244,6 +244,56 @@ public class OptimizationEngineTests
         Assert.Equal("0", setting.Value);
     }
 
+    [Fact]
+    public async Task Restauracao_total_desfaz_do_mais_recente_e_preserva_mudancas_externas()
+    {
+        FakeSetting first = new("0"), second = new(null), changed = new("0");
+        using var fixture = new EngineFixture(
+            Descriptors.Setting("a", first), Descriptors.Setting("b", second), Descriptors.Setting("c", changed), Descriptors.Action("d"));
+        await fixture.RunAsync("a", "b", "c", "d");
+        changed.Value = null;
+        var order = new List<string>();
+        first.BeforeWrite = () => order.Add("a");
+        second.BeforeWrite = () => order.Add("b");
+
+        var results = await fixture.Rollback.RollbackAllAsync(null, fixture.Output, Token);
+
+        Assert.Equal([RollbackOutcome.ChangedExternally, RollbackOutcome.Reverted, RollbackOutcome.Reverted], results.Select(result => result.Outcome));
+        Assert.Equal(["b", "a"], order);
+        Assert.Equal(("0", null), (first.Value, second.Value));
+    }
+
+    [Fact]
+    public async Task Restauracao_por_perfil_nao_toca_nos_outros()
+    {
+        FakeSetting first = new("0"), second = new("0");
+        using var fixture = new EngineFixture(Descriptors.Setting("a", first), Descriptors.Setting("b", second));
+        await fixture.RunAsync("a");
+        var other = await fixture.Engine.PlanAsync("outro", ["b"], null, Token);
+        await fixture.Engine.ExecuteAsync(other.Authorize(["b"], []), fixture.Output, Token);
+
+        await fixture.Rollback.RollbackAllAsync("outro", fixture.Output, Token);
+
+        Assert.Equal(("1", "0"), (first.Value, second.Value));
+    }
+
+    [Fact]
+    public async Task Recusa_do_uac_na_restauracao_total_pergunta_uma_vez_e_mantem_o_registro()
+    {
+        using var fixture = new EngineFixture(
+            Descriptors.Setting("a", new FakeSetting("0"), administrator: true), Descriptors.Setting("b", new FakeSetting("0"), administrator: true));
+        fixture.Privileges.IsElevated.Returns(true);
+        await fixture.RunAsync("a", "b");
+        fixture.Privileges.IsElevated.Returns(false);
+        fixture.Privileges.OpenSessionAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ElevationDeniedException());
+
+        var results = await fixture.Rollback.RollbackAllAsync(null, fixture.Output, Token);
+
+        Assert.All(results, result => Assert.Equal(RollbackOutcome.Failed, result.Outcome));
+        await fixture.Privileges.Received(1).OpenSessionAsync(Arg.Any<CancellationToken>());
+        Assert.All(fixture.Executions.Records, record => Assert.True(record.CanRollback));
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{"valor":"999"}""")]

@@ -58,7 +58,7 @@ public sealed partial class HistoryViewModel(
     private IReadOnlyList<ExecutionItem> _items = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand), nameof(RequestUndoProfileCommand))]
     private ExecutionItem? _selected;
 
     /// <summary>O valor mudou fora do aplicativo; desfazer de novo confirma a sobrescrita.</summary>
@@ -102,6 +102,63 @@ public sealed partial class HistoryViewModel(
         {
             Message = exception.Message;
         }
+    }
+
+    /// <summary>Pergunta exibida antes de uma restauração em lote; <c>null</c> quando não há uma pendente.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConfirming))]
+    private string? _confirmation;
+
+    private string? _pendingProfile;
+
+    public bool IsConfirming => Confirmation is not null;
+
+    [RelayCommand]
+    private Task RequestUndoAllAsync() => RequestAsync(null);
+
+    [RelayCommand(CanExecute = nameof(CanUndoProfile))]
+    private Task RequestUndoProfileAsync() => RequestAsync(Selected!.Record.Profile);
+
+    private bool CanUndoProfile() => Selected is not null;
+
+    private async Task RequestAsync(string? profile)
+    {
+        var pending = await rollback.GetPendingAsync(profile, CancellationToken.None);
+        _pendingProfile = profile;
+        Message = pending.Count == 0 ? "Não há alterações a desfazer." : null;
+        Confirmation = pending.Count == 0 ? null
+            : $"Restaurar os valores originais de {pending.Count} execução(ões){(profile is null ? string.Empty : $" do perfil {profile}")}?";
+    }
+
+    [RelayCommand]
+    private void CancelBulk() => Confirmation = null;
+
+    [RelayCommand]
+    private async Task ConfirmBulkAsync()
+    {
+        try
+        {
+            var profile = _pendingProfile;
+            var results = await Task.Run(() => rollback.RollbackAllAsync(profile, output, CancellationToken.None));
+            var reverted = results.Count(result => result.Outcome == RollbackOutcome.Reverted);
+            var changed = results.Count(result => result.Outcome == RollbackOutcome.ChangedExternally);
+            var failure = results.FirstOrDefault(result => result.Outcome == RollbackOutcome.Failed);
+            Message = $"{reverted} de {results.Count} restaurada(s)."
+                + (changed > 0 ? $" {changed} mantida(s), porque o valor mudou depois; desfaça uma a uma para confirmar." : string.Empty)
+                + (failure is null ? string.Empty : $" {failure.Message}");
+        }
+#pragma warning disable CA1031 // Mostra a falha ao usuário.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            Message = exception.Message;
+        }
+        finally
+        {
+            Confirmation = null;
+        }
+
+        await ActivateAsync();
     }
 
     [RelayCommand]

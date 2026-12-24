@@ -8,8 +8,13 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <Deterministic>true</Deterministic>
     <NeutralLanguage>pt-BR</NeutralLanguage>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Otimizador</Product>
+    <!-- Deve coincidir com o nome do certificado de assinatura, quando houver. -->
+    <Company>Estevamtws</Company>
+    <Authors>Estevamtws</Authors>
+    <Copyright>Copyright © 2026 Estevamtws</Copyright>
+    <RepositoryUrl>https://github.com/Estevamtws/Otimizador</RepositoryUrl>
     <!-- Falha a restauração se qualquer dependência, direta ou transitiva, tiver vulnerabilidade conhecida. -->
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>

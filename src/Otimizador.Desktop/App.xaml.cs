@@ -30,6 +30,9 @@ public partial class App : System.Windows.Application
 {
     private const string InstanceName = @"Local\Otimizador.Desktop";
 
+    /// <summary>Abre direto no Histórico; usado pelo atalho que o desinstalador aciona.</summary>
+    private const string RestoreArgument = "--restaurar";
+
     private static readonly string DataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Otimizador");
 
@@ -64,6 +67,11 @@ public partial class App : System.Windows.Application
 
             MainWindow = _host.Services.GetRequiredService<MainWindow>();
             MainWindow.Show();
+            if (e.Args.Contains(RestoreArgument))
+            {
+                _host.Services.GetRequiredService<MainViewModel>().ShowHistory();
+            }
+
             await _host.StartAsync();
         }
 #pragma warning disable CA1031 // Fronteira do aplicativo: registra, informa o usuário e encerra.

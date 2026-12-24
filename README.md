@@ -5,7 +5,15 @@ Aplicativo desktop para Windows 10 e 11 de monitoramento, otimização reversív
 Nada é alterado no Windows sem prévia e autorização. Cada execução salva antes o valor original, confere o
 resultado e fica no Histórico, de onde pode ser desfeita quando a operação permitir.
 
-## Executar
+## Instalar
+
+Baixe o `Otimizador-Setup-x64.exe` em [Releases](https://github.com/Estevamtws/Otimizador/releases). Requer Windows 10
+(build 19045) ou 11, de 64 bits. Se faltar o .NET Desktop Runtime 10, o instalador oferece baixá-lo da Microsoft.
+
+O aplicativo ainda não tem assinatura digital, então o SmartScreen pode informar fornecedor desconhecido. O motivo, a
+conferência do download e o plano de assinatura estão em [docs/distribuicao.md](docs/distribuicao.md).
+
+## Desenvolver
 
 Requer o SDK do .NET 10 (faixa 10.0.3xx ou superior).
 
@@ -24,23 +32,14 @@ $env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"; $env:PATH = "$env:DOTNET_ROOT;$en
 Para rodar só parte dos testes, use `--filter-not-trait "Categoria=Integracao"` (sem acesso ao Windows real)
 ou `--filter-trait "Categoria=Integracao"`. Nenhum teste aplica otimizações ao computador.
 
-### Gerar o executável
+### Gerar os instaladores
 
-```powershell
-dotnet publish src/Otimizador.Desktop -p:PublishProfile=win-x64
-```
-
-O resultado fica em `dist\Otimizador`, com o .NET incluído (Windows de 64 bits). Distribua a pasta inteira: o
-`Otimizador.exe` depende das DLLs ao lado dele. O executável não tem assinatura digital, então o SmartScreen pode
-exibir um aviso em outros computadores.
-
-Para publicar uma versão no GitHub, envie uma tag, como `v0.1.0`; o fluxo `.github/workflows/release.yml` compila e
-cria a Release com o `.zip`.
+Veja [docs/distribuicao.md](docs/distribuicao.md), que também explica como publicar uma versão.
 
 ### Operações administrativas
 
 O aplicativo roda sem privilégios e pede permissão (UAC) só quando uma operação exige. Para usar essas operações,
-instale a pasta em um local que só administradores possam alterar, como `C:\Program Files\Otimizador`.
+use o instalador: ele grava em `Program Files`, que só administradores alteram.
 
 ## Validar em máquina virtual
 
@@ -50,12 +49,12 @@ a funcionar em computador físico.
 
 ```powershell
 dotnet publish tests/Otimizador.VmValidation -c Release -r win-x64 --self-contained -o vm/validador
-dotnet publish src/Otimizador.Desktop -p:PublishProfile=win-x64
+dotnet publish src/Otimizador.Desktop -p:PublishProfile=win-x64-completo
 ```
 
 Use uma VM com Windows 10 (build 19045) ou 11, fora de domínio e de Intune; em computador gerenciado, as operações
-de sistema ficam bloqueadas. Copie as pastas `vm` e `dist` para ela, crie um snapshot e, em um PowerShell de administrador
-aberto em `vm\validador`, execute:
+de sistema ficam bloqueadas. Copie para ela as pastas `vm` e `artifacts\publish\win-x64-completo`, crie um snapshot e,
+em um PowerShell de administrador aberto em `vm\validador`, execute:
 
 ```powershell
 .\Otimizador.VmValidation.exe --alterar-esta-vm | Tee-Object resultado.txt
@@ -77,7 +76,9 @@ ping, tracert, nslookup e o reparo do DISM, que usa o Windows Update.
 | Windows Optimization Engine: operações, perfis, terminal, benchmark, histórico | Implementado; falta validar em VM |
 | Segurança | Auditoria de configurações pronta; faltam inventário, portas e CVEs |
 | Modo jogo | Pendente: detecção de jogos, perfis por jogo e restauração ao fechar |
+| Instalador e fluxo de versões | Pronto; falta certificado de assinatura |
 | Configurações | Pendente |
 
+O que falta e em que ordem: [ROADMAP.md](ROADMAP.md).
 Detalhes técnicos e limitações: [docs/arquitetura.md](docs/arquitetura.md) e
 [docs/motor-de-otimizacao.md](docs/motor-de-otimizacao.md).

@@ -27,6 +27,39 @@ public sealed partial class RollbackManager(
     public async Task<RollbackResult> RollbackAsync(
         Guid executionId, bool overwriteExternalChanges, IOperationOutput output, CancellationToken cancellationToken)
     {
+        await using var elevation = new ElevationScope(privileges);
+        return await RollbackAsync(executionId, overwriteExternalChanges, elevation, output, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Desfaz tudo o que ainda pode ser desfeito, da execução mais recente para a mais antiga. Valores alterados por
+    /// outros programas são mantidos. Uma falha não impede as demais restaurações.
+    /// </summary>
+    /// <param name="profile">Limita a um perfil; <c>null</c> inclui todos.</param>
+    public async Task<IReadOnlyList<RollbackResult>> RollbackAllAsync(
+        string? profile, IOperationOutput output, CancellationToken cancellationToken)
+    {
+        await using var elevation = new ElevationScope(privileges);
+        var results = new List<RollbackResult>();
+        foreach (var record in await GetPendingAsync(profile, cancellationToken).ConfigureAwait(false))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            results.Add(await RollbackAsync(record.Id, false, elevation, output, cancellationToken).ConfigureAwait(false));
+        }
+
+        return results;
+    }
+
+    /// <summary>Execuções que ainda podem ser desfeitas, as mais recentes primeiro.</summary>
+    public async Task<IReadOnlyList<ExecutionRecord>> GetPendingAsync(string? profile, CancellationToken cancellationToken) =>
+    [
+        .. (await repository.GetRecentAsync(int.MaxValue, cancellationToken).ConfigureAwait(false))
+            .Where(record => record.CanRollback && (profile is null || record.Profile == profile)),
+    ];
+
+    private async Task<RollbackResult> RollbackAsync(
+        Guid executionId, bool overwriteExternalChanges, ElevationScope elevation, IOperationOutput output, CancellationToken cancellationToken)
+    {
         var record = await repository.GetAsync(executionId, cancellationToken).ConfigureAwait(false)
             ?? throw new KeyNotFoundException("Execução não encontrada.");
         if (!record.CanRollback)
@@ -47,7 +80,6 @@ public sealed partial class RollbackManager(
             }
         }
 
-        await using var elevation = new ElevationScope(privileges);
         return await RollbackAsync(record, operation, elevation, ExecutionStatus.Reverted, output, cancellationToken).ConfigureAwait(false);
     }
 

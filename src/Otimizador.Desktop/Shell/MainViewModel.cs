@@ -60,6 +60,9 @@ public sealed partial class MainViewModel : ObservableObject
         ? "O aplicativo está em execução com privilégios de administrador."
         : "O aplicativo está em execução sem privilégios de administrador.";
 
+    /// <summary>Usado pelo desinstalador para oferecer a restauração.</summary>
+    public void ShowHistory() => SelectedItem = Items.First(item => item.Page is HistoryViewModel);
+
     partial void OnSelectedItemChanged(NavigationItem value)
     {
         if (value.Page is IActivatable page)

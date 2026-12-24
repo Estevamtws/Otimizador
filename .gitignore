@@ -1,7 +1,34 @@
+# Compilação
 bin/
 obj/
 .vs/
-TestResults/
 *.user
-vm/
+TestResults/
+
+# Publicação e instaladores
+artifacts/
+publish/
+output/
 dist/
+installers/
+vm/
+*.exe
+*.msi
+
+# Dados locais
+logs/
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+# Certificados e credenciais
+*.pfx
+*.p12
+*.pvk
+*.snk
+*.key
+*.pem
+.env
+.env.*
+secrets.json

@@ -7,6 +7,7 @@
     <RootNamespace>Otimizador.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\otimizador.ico</ApplicationIcon>
+    <AssemblyTitle>Otimizador: monitoramento, otimização e segurança para Windows</AssemblyTitle>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Otimizador.UnitTests" />
@@ -18,4 +19,11 @@
     <PackageReference Include="Serilog.Extensions.Hosting" />
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
+  <!-- Símbolos e bibliotecas de outras arquiteturas não são usados nas versões distribuídas. -->
+  <Target Name="RemoveUnusedPublishFiles" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Extension)' == '.pdb' or $([System.String]::Copy('%(RelativePath)').StartsWith('arm64')) or $([System.String]::Copy('%(RelativePath)').StartsWith('x86'))" />
+    </ItemGroup>
+  </Target>
 </Project>

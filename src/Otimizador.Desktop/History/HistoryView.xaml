@@ -8,10 +8,20 @@
                  Text="Cada execução guarda o valor original antes da mudança. Selecione uma para desfazer." />
       <TextBlock Text="{Binding Message, TargetNullValue=''}" Style="{StaticResource Notice}" />
     </StackPanel>
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-      <Button Content="Exportar backup" Command="{Binding ExportCommand}" Margin="0,0,10,0" />
-      <Button Content="{Binding UndoLabel}" Command="{Binding UndoCommand}" Style="{StaticResource PrimaryButton}" />
-    </StackPanel>
+    <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
+      <Button Content="Exportar backup" Command="{Binding ExportCommand}" Margin="0,6,10,0" />
+      <Button Content="Desfazer tudo" Command="{Binding RequestUndoAllCommand}" Margin="0,6,10,0" />
+      <Button Content="Desfazer perfil" Command="{Binding RequestUndoProfileCommand}" Margin="0,6,10,0" />
+      <Button Content="{Binding UndoLabel}" Command="{Binding UndoCommand}" Margin="0,6,0,0" Style="{StaticResource PrimaryButton}" />
+    </WrapPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Panel}" Margin="0,14,0,0"
+            Visibility="{Binding IsConfirming, Converter={StaticResource VisibleWhenTrue}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Restaurar" Command="{Binding ConfirmBulkCommand}" Style="{StaticResource PrimaryButton}" />
+        <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelBulkCommand}" Margin="10,0,10,0" />
+        <TextBlock Text="{Binding Confirmation}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
     <Border Style="{StaticResource Panel}" Padding="8">
       <Grid>
         <TextBlock Text="Nenhuma otimização foi executada." HorizontalAlignment="Center" VerticalAlignment="Center">
