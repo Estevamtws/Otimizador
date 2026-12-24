@@ -67,6 +67,8 @@ public sealed class WindowsOperationsTests : IDisposable
         {
             var operation = _provider.GetRequiredService<IOperationCatalog>().Find(OperationIds.ProcessPriority);
             var context = new OperationContext(26100, false, process.Id);
+            // Diferente do padrão, para provar que o valor lido é o que volta, e não "Normal" fixo.
+            process.PriorityClass = ProcessPriorityClass.BelowNormal;
             Assert.False(operation.CheckPrerequisites(context).IsMet); // programa do Windows
             var preview = await operation.PreviewAsync(context, Token);
 
@@ -75,7 +77,7 @@ public sealed class WindowsOperationsTests : IDisposable
             await operation.RollbackAsync(preview.OriginalState, new RecordingOutput(), Token);
 
             process.Refresh();
-            Assert.Equal(ProcessPriorityClass.Normal, process.PriorityClass);
+            Assert.Equal(ProcessPriorityClass.BelowNormal, process.PriorityClass);
         }
         finally
         {

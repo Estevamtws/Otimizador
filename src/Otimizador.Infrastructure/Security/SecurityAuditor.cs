@@ -83,7 +83,16 @@ internal sealed partial class SecurityAuditor(ILogger<SecurityAuditor> logger) :
     private static (bool? Passed, string Evidence) ReadAntivirus()
     {
         // Considera qualquer antivírus registrado na Central de Segurança, não só o Defender.
-        Marshal.ThrowExceptionForHR(WscGetSecurityProviderHealth(AntivirusProvider, out var health));
+        int health;
+        try
+        {
+            Marshal.ThrowExceptionForHR(WscGetSecurityProviderHealth(AntivirusProvider, out health));
+        }
+        catch (DllNotFoundException)
+        {
+            return (null, "A Central de Segurança não está disponível nesta edição do Windows");
+        }
+
         return health switch
         {
             0 => (true, "A Central de Segurança informa proteção ativa"),
