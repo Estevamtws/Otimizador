@@ -1,0 +1,42 @@
+name: Publicar executável
+
+# Enviar uma tag como v0.1.0 compila o aplicativo e cria a Release com o .zip.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Compilar
+        run: dotnet publish src/Otimizador.Desktop -p:PublishProfile=win-x64
+      - name: Criar a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "Otimizador-$env:GITHUB_REF_NAME-win-x64.zip"
+          Compress-Archive -Path dist/Otimizador -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          @"
+          Windows 10 (build 19045) ou 11, 64 bits. Não precisa do .NET instalado.
+
+          1. Baixe o .zip e extraia a pasta inteira.
+          2. Abra ``Otimizador.exe``. Ele depende das DLLs que ficam ao lado.
+
+          O executável não tem assinatura digital, então o SmartScreen pode exibir um aviso.
+
+          **Versão de teste:** as otimizações ainda não foram validadas em um Windows real. Use primeiro em uma máquina virtual.
+
+          SHA-256 do .zip: ``$hash``
+          "@ | Out-File notas.md -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME $zip --title "Otimizador $env:GITHUB_REF_NAME" --notes-file notas.md --prerelease --verify-tag
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
