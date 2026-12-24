@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Otimizador.Domain/Otimizador.Domain.csproj" />
+    <Project Path="src/Otimizador.Application/Otimizador.Application.csproj" />
+    <Project Path="src/Otimizador.Infrastructure/Otimizador.Infrastructure.csproj" />
+    <Project Path="src/Otimizador.Desktop/Otimizador.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Otimizador.VmValidation/Otimizador.VmValidation.csproj" />
+    <Project Path="tests/Otimizador.UnitTests/Otimizador.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,161 @@
+<UserControl x:Class="Otimizador.Desktop.Optimization.OptimizationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <Style x:Key="WhenNotReviewing" TargetType="Grid">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Review}" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="WhenReviewing" TargetType="DockPanel">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Review}" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <DataTemplate x:Key="ChangeTemplate">
+      <StackPanel Margin="0,4,0,4">
+        <TextBlock Text="{Binding Target}" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource Secondary}">
+          <Run Text="{Binding Current, Mode=OneWay}" /><Run Text=" → " /><Run Text="{Binding Proposed, Mode=OneWay}" Foreground="{StaticResource AccentBrush}" />
+        </TextBlock>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Margin="28,22,24,24">
+    <Grid Style="{StaticResource WhenNotReviewing}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <StackPanel>
+        <TextBlock Text="Otimização" Style="{StaticResource PageTitle}" Margin="0,0,0,14" />
+        <TextBlock Text="{Binding ManagedNotice, TargetNullValue=''}" Style="{StaticResource Notice}" Foreground="{StaticResource WarningBrush}" />
+        <TextBlock Text="{Binding Message, TargetNullValue=''}" Style="{StaticResource Notice}" />
+        <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" HorizontalAlignment="Left"
+                 Style="{StaticResource SegmentedList}" DisplayMemberPath="Name" AutomationProperties.Name="Perfil de otimização">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+        </ListBox>
+        <DockPanel Margin="0,10,0,14">
+          <ComboBox DockPanel.Dock="Right" Width="280" Margin="16,0,0,0" ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}"
+                    Tag="Jogo ou aplicativo (opcional)" DisplayMemberPath="Name" AutomationProperties.Name="Jogo ou aplicativo" />
+          <TextBlock Text="{Binding SelectedProfile.Description}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+        </DockPanel>
+      </StackPanel>
+
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="5*" />
+          <ColumnDefinition Width="6*" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Panel}" Padding="8">
+          <ListBox ItemsSource="{Binding Operations}" SelectedItem="{Binding SelectedOperation}" Style="{StaticResource ScrollingList}"
+                   AutomationProperties.Name="Operações">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Descriptor.Title}" />
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsReady}" AutomationProperties.Name="{Binding Descriptor.Title}" />
+                  <StackPanel Margin="2,0,0,0">
+                    <TextBlock Text="{Binding Descriptor.Title}" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource Secondary}" FontSize="12" Margin="0,2,0,0">
+                      <Run Text="{Binding StatusLabel, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding RiskLabel, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding PrivilegeLabel, Mode=OneWay}" />
+                    </TextBlock>
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource Panel}" Margin="12,0,0,0" DataContext="{Binding SelectedOperation}">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="{Binding Descriptor.Title}" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Descriptor.Id}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,2,0,8" />
+              <TextBlock Text="{Binding Plan.BlockedReason, TargetNullValue='', FallbackValue=''}" Style="{StaticResource Notice}" Foreground="{StaticResource WarningBrush}" />
+              <TextBlock Text="{Binding Descriptor.TechnicalDescription}" TextWrapping="Wrap" />
+              <TextBlock Text="Justificativa" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="{Binding Descriptor.Justification}" TextWrapping="Wrap" />
+              <TextBlock Text="Prévia" Style="{StaticResource FieldLabel}" />
+              <ItemsControl ItemsSource="{Binding Plan.Preview.Changes}" ItemTemplate="{StaticResource ChangeTemplate}" Focusable="False" />
+              <TextBlock Text="{Binding RiskLabel}" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="{Binding Descriptor.RiskDescription}" TextWrapping="Wrap" />
+              <TextBlock Text="Como é executada" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="{Binding Descriptor.ExecutionMethod}" TextWrapping="Wrap" />
+              <TextBlock Text="Como é desfeita" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="{Binding RollbackLabel}" TextWrapping="Wrap" />
+              <TextBlock Text="Requisitos" Style="{StaticResource FieldLabel}" />
+              <TextBlock TextWrapping="Wrap">
+                <Run Text="{Binding Descriptor.Compatibility, Mode=OneWay}" /><Run Text=". " /><Run Text="{Binding PrivilegeLabel, Mode=OneWay}" /><Run Text=". " /><Run Text="{Binding RestartLabel, Mode=OneWay}" /><Run Text="." />
+              </TextBlock>
+              <TextBlock Text="Referência" Style="{StaticResource FieldLabel}" />
+              <TextBlock TextWrapping="Wrap">
+                <Hyperlink NavigateUri="{Binding Descriptor.Reference}" RequestNavigate="OnReferenceClicked" Foreground="{StaticResource AccentBrush}">
+                  <Run Text="{Binding Descriptor.Reference.Host, Mode=OneWay}" />
+                </Hyperlink>
+              </TextBlock>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <Button Content="Atualizar" Command="{Binding RefreshCommand}" Margin="0,0,10,0" />
+        <Button Content="Revisar alterações" Command="{Binding ReviewCommand}" Style="{StaticResource PrimaryButton}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Revisão e autorização -->
+    <DockPanel Style="{StaticResource WhenReviewing}">
+      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+        <TextBlock Text="Revisar alterações" Style="{StaticResource PageTitle}" />
+        <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,0"
+                   Text="Nada foi alterado ainda. Os valores atuais serão salvos antes de cada mudança. Se uma etapa falhar, ela será desfeita quando possível e as seguintes não serão executadas." />
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <Button Content="Interromper" Command="{Binding ApplyCancelCommand}" Margin="0,0,10,0" />
+        <Button Content="Voltar" Command="{Binding CloseReviewCommand}" Margin="0,0,10,0" />
+        <Button Content="Autorizar e aplicar" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Review}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Panel}" Margin="0,0,8,10">
+                <StackPanel>
+                  <TextBlock Text="{Binding Operation.Descriptor.Title}" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" />
+                  <ItemsControl ItemsSource="{Binding Operation.Plan.Preview.Changes}" ItemTemplate="{StaticResource ChangeTemplate}" Margin="0,6,0,6" Focusable="False" />
+                  <TextBlock Style="{StaticResource Secondary}">
+                    <Run Text="{Binding Operation.RiskLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Operation.Descriptor.RiskDescription, Mode=OneWay}" />
+                  </TextBlock>
+                  <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0">
+                    <Run Text="Desfazer: " /><Run Text="{Binding Operation.RollbackLabel, Mode=OneWay}" />
+                  </TextBlock>
+                  <CheckBox Margin="0,12,0,0" IsChecked="{Binding IsAcknowledged}" Foreground="{StaticResource WarningBrush}"
+                            Content="Entendo que esta ação não pode ser desfeita"
+                            Visibility="{Binding RequiresAcknowledgement, Converter={StaticResource VisibleWhenTrue}}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>
